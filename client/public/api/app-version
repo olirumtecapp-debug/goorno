@@ -1,16 +1,16 @@
 {
-  "versionName": "3.3.118",
-  "versionCode": 139,
-  "releaseDate": "2026-11-21",
+  "versionName": "3.3.119",
+  "versionCode": 140,
+  "releaseDate": "2026-12-02",
   "apkUrl": "https://raw.githubusercontent.com/olirumtecapp-debug/goorno/main/GoOrNo.apk",
   "directDownload": "/GoOrNo.apk",
   "fileSizeBytes": 57400000,
   "fileSizeFormatted": "54.8 MB",
   "changelog": [
+    "🚗 Rodízio Exclusivo de São Paulo Capital: corrigido alerta indevido em Santo André e demais cidades do ABC/RMSP.",
     "🔁 Chamados Repetidos Inteligentes: ofertas repetidas não somam mais no total diário.",
     "📊 Histórico com Métricas Reais: badge discreto 'Chamado repetido (não computado)'.",
-    "💬 Suporte 100% Interno: Fale Conosco e Caixa Postal exclusivos para motoristas cadastrados.",
-    "✨ Novidades da Versão: a tela de atualização agora exibe exatamente as melhorias reais."
+    "💬 Suporte 100% Interno: Fale Conosco e Caixa Postal exclusivos para motoristas cadastrados."
   ],
   "mandatory": true
 }

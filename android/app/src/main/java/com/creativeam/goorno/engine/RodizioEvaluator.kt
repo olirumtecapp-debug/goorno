@@ -40,9 +40,21 @@ data class RodizioAssessment(
  */
 object RodizioEvaluator {
 
+    // Cidades da Região Metropolitana / Interior que NÃO possuem rodízio municipal
+    private val NON_SP_CITIES = listOf(
+        "santo andre", "sao bernardo", "sao caetano", "diadema", "maua", "ribeirao pires",
+        "rio grande da serra", "guarulhos", "osasco", "barueri", "carapicuiba", "cotia",
+        "taboao da serra", "embu das artes", "itapecerica da serra", "mogi das cruzes",
+        "suzano", "ferraz de vasconcelos", "itaquaquecetuba", "aruja", "santana de parnaiba",
+        "cajamar", "caieiras", "franco da rocha", "francisco morato", "mairipora",
+        "campinas", "santos", "sao vicente", "praia grande", "guaruja", "cubatao",
+        "jundiai", "sorocaba", "sao jose dos campos", "taubate"
+    )
+
     // Principais vias e bairros que integram o Centro Expandido de São Paulo / Minianel Viário
     private val SP_CENTRO_EXPANDIDO_KEYWORDS = listOf(
-        "centro", "se", "sé", "bela vista", "consolacao", "consolação", "republica", "república",
+        "centro", "praca da se", "praça da sé", "estacao se", "estação sé", "metro se", "metrô sé", "largo da se",
+        "bela vista", "consolacao", "consolação", "republica", "república",
         "liberdade", "cambuci", "bom retiro", "bras", "brás", "pari", "mooca", "ipiranga",
         "aclimacao", "aclimação", "vila mariana", "paraiso", "paraíso", "itaim bibi", "itaim",
         "moema", "vila olimpia", "vila olímpia", "jardins", "jardim paulista", "cerqueira cesar",
@@ -53,7 +65,7 @@ object RodizioEvaluator {
         "vila nova conceição", "paulista", "marginal pinheiros", "marginal tiete", "marginal tietê",
         "23 de maio", "vinte e tres de maio", "rubem berta", "bandeirantes", "roberto marinho",
         "salim farah maluf", "radial leste", "avenida do estado", "cruzeiro do sul", "tiradentes",
-        "santos dumont", "santo amaro", "bela alianca", "sumare", "sumaré", "perdizes", "butanta"
+        "santos dumont", "santo amaro", "bela alianca", "sumare", "sumaré", "butanta"
     )
 
     fun extractFinalPlateDigit(rawPlate: String?): Int? {
@@ -178,6 +190,16 @@ object RodizioEvaluator {
 
     private fun isLocationInSpRodizioZone(normalizedAddress: String): Boolean {
         if (normalizedAddress.length < 3) return false
+        // Rodízio municipal existe exclusivamente na cidade de São Paulo (capital).
+        // Se o endereço citar outro município (ex: Santo André, São Bernardo, etc.) sem ser São Paulo capital, nunca dispara.
+        val explicitlySaoPaulo = Regex("""\bsao paulo\b""").containsMatchIn(normalizedAddress)
+        if (!explicitlySaoPaulo) {
+            for (city in NON_SP_CITIES) {
+                if (Regex("""\b${Regex.escape(city)}\b""").containsMatchIn(normalizedAddress)) {
+                    return false
+                }
+            }
+        }
         // Deve ser São Paulo / SP ou conter um dos bairros característicos do Centro Expandido
         for (kw in SP_CENTRO_EXPANDIDO_KEYWORDS) {
             val normKw = normalizeText(kw)

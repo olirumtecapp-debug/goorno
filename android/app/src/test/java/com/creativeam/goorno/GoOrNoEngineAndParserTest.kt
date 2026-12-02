@@ -1589,6 +1589,15 @@ class GoOrNoEngineAndParserTest {
             calendar = calFridayAfternoonNoRodizio
         )
         assertFalse(resultOutside.isRodizio)
+
+        // Santo André (Centro, Paraíso, etc.) NÃO tem rodízio municipal!
+        val resultSantoAndre = com.creativeam.goorno.engine.RodizioEvaluator.evaluate(
+            originAddress = "Estação Prefeito Celso Daniel, Centro, Santo André",
+            destinationAddress = "Rua Paraíso, 200, Paraíso, Santo André",
+            config = configFridayPlate,
+            calendar = calFridayMorning
+        )
+        assertFalse(resultSantoAndre.isRodizio)
     }
 
     // 47. TESTE DA EXTRAÇÃO SEPARADA DE RUA E BAIRRO:
