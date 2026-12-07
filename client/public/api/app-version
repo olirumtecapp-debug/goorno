@@ -1,13 +1,14 @@
 {
-  "versionName": "3.3.122",
-  "versionCode": 143,
+  "versionName": "3.3.123",
+  "versionCode": 144,
   "releaseDate": "2026-12-07",
-  "apkUrl": "https://raw.githubusercontent.com/olirumtecapp-debug/goorno/main/GoOrNo-v3.3.122.apk",
-  "directDownload": "/GoOrNo-v3.3.122.apk",
-  "fileSizeBytes": 57437789,
+  "apkUrl": "https://raw.githubusercontent.com/olirumtecapp-debug/goorno/main/GoOrNo-v3.3.123.apk",
+  "directDownload": "/GoOrNo-v3.3.123.apk",
+  "fileSizeBytes": 57437785,
   "fileSizeFormatted": "54.8 MB",
   "changelog": [
-    "Rodízio SP: corrige alertas indevidos ao distinguir o nome da rua do bairro, mesmo quando o endereço chega sem a cidade."
+    "Restauração do comportamento de leitura de tela da 3.3.120.",
+    "Mantém a correção de rodízio da 3.3.122, que distingue nome de rua e bairro nas ofertas com endereço incompleto."
   ],
   "mandatory": true
 }
