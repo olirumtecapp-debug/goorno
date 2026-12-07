@@ -1555,10 +1555,10 @@ class GoOrNoEngineAndParserTest {
         assertEquals(4, com.creativeam.goorno.engine.RodizioEvaluator.extractFinalPlateDigit("ABC-1234"))
         assertEquals(0, com.creativeam.goorno.engine.RodizioEvaluator.extractFinalPlateDigit("XYZ-9990"))
 
-        val calFridayMorning = java.util.Calendar.getInstance().apply {
-            set(java.util.Calendar.DAY_OF_WEEK, java.util.Calendar.FRIDAY)
-            set(java.util.Calendar.HOUR_OF_DAY, 8)
-            set(java.util.Calendar.MINUTE, 30)
+        val spZone = java.util.TimeZone.getTimeZone("America/Sao_Paulo")
+        val calFridayMorning = java.util.Calendar.getInstance(spZone).apply {
+            clear()
+            set(2026, java.util.Calendar.DECEMBER, 4, 8, 30, 0)
         }
 
         val configFridayPlate = DriverFinancialConfig(
@@ -1577,8 +1577,7 @@ class GoOrNoEngineAndParserTest {
         assertEquals("RODÍZIO NO DESTINO", result.badge)
         assertEquals(com.creativeam.goorno.engine.RodizioMatchType.DESTINATION, result.matchType)
 
-        val calFridayAfternoonNoRodizio = java.util.Calendar.getInstance().apply {
-            set(java.util.Calendar.DAY_OF_WEEK, java.util.Calendar.FRIDAY)
+        val calFridayAfternoonNoRodizio = (calFridayMorning.clone() as java.util.Calendar).apply {
             set(java.util.Calendar.HOUR_OF_DAY, 13)
             set(java.util.Calendar.MINUTE, 0)
         }
@@ -1609,7 +1608,6 @@ class GoOrNoEngineAndParserTest {
         assertFalse(resultRealAbcSemCidade.isRodizio)
 
         // Horários limite: 06:59 (livre), 07:00 (bloqueado), 09:59 (bloqueado), 10:00 (livre), 16:59 (livre), 17:00 (bloqueado), 19:59 (bloqueado), 20:00 (livre)
-        val spZone = java.util.TimeZone.getTimeZone("America/Sao_Paulo")
         fun spCal(dayOfWeek: Int, hour: Int, minute: Int) = java.util.Calendar.getInstance(spZone).apply {
             set(2026, java.util.Calendar.DECEMBER, 4, hour, minute, 0) // 04/12/2026 é sexta-feira
             set(java.util.Calendar.DAY_OF_WEEK, dayOfWeek)
@@ -1639,6 +1637,31 @@ class GoOrNoEngineAndParserTest {
         // Sábado e Domingo liberados + Mercosul BRA1E23 = final 3 (Terça)
         assertEquals(3, com.creativeam.goorno.engine.RodizioEvaluator.extractFinalPlateDigit("BRA1E23"))
         assertFalse(com.creativeam.goorno.engine.RodizioEvaluator.isValidPlate("1234"))
+    }
+
+    @Test
+    fun testRodizioSpWithIncompleteAddressesFromDriverOffers() {
+        val time = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("America/Sao_Paulo")).apply {
+            clear()
+            set(2026, java.util.Calendar.DECEMBER, 7, 17, 18, 0)
+        }
+        val config = DriverFinancialConfig(vehiclePlate = "ABC-1231", rodizioAlertEnabled = true)
+        val origin = "Emeb Geraldo de Melo Ferreira, Rua Almeida Leme, 151 - Parque Sao Bernardo"
+        val destination = "Rua Alto da Bela Vista, 93, Jardim Nascimento"
+        fun evaluate(from: String?, to: String?) =
+            com.creativeam.goorno.engine.RodizioEvaluator.evaluate(from, to, config, time)
+
+        assertFalse(evaluate(origin, destination).isRodizio)
+        assertFalse(evaluate("Rua Giacinto Tognato, 1767, Baeta Neves", "Avenida Pereira Barreto, 2380, Paraíso").isRodizio)
+        assertFalse(evaluate(origin, "Rua Bela Vista, Santo André, São Paulo").isRodizio)
+        assertFalse(evaluate(null, "Rua Paraíso, 200, Paraíso - SP").isRodizio)
+        assertEquals(
+            com.creativeam.goorno.engine.RodizioRuleApplied.LOCALIZACAO_INDETERMINADA,
+            evaluate(null, "Bela Vista").regraAplicada
+        )
+        assertEquals("RODÍZIO NO DESTINO", evaluate(origin, "Av. Paulista, 1000, Bela Vista").badge)
+        assertEquals("RODÍZIO NA ORIGEM", evaluate("Avenida Paulista 1000 - Bela Vista", destination).badge)
+        assertEquals("RODÍZIO NO DESTINO", evaluate(origin, "Rua Vergueiro, 1000, Vila Mariana, São Paulo - SP").badge)
     }
 
     // 47. TESTE DA EXTRAÇÃO SEPARADA DE RUA E BAIRRO:
