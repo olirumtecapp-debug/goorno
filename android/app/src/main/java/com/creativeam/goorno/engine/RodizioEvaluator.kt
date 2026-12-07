@@ -16,6 +16,7 @@ enum class RodizioMatchType {
 enum class RodizioRuleApplied {
     RODIZIO_CENTRO_EXPANDIDO,
     LIBERADO_FORA_DA_AREA,
+    LOCALIZACAO_INDETERMINADA,
     LIBERADO_FORA_DO_HORARIO,
     LIBERADO_FERIADO_FDS,
     ISENTO,
@@ -70,13 +71,13 @@ object RodizioEvaluator {
         "mogi das cruzes", "suzano", "poa", "ferraz de vasconcelos", "itaquaquecetuba", "aruja",
         "santana de parnaiba", "cajamar", "caieiras", "franco da rocha", "francisco morato", "mairipora",
         "campinas", "santos", "sao vicente", "praia grande", "guaruja", "cubatao",
-        "jundiai", "sorocaba", "sao jose dos campos", "taubate", "sao paulo" // tratado abaixo via explicitlySaoPaulo
-    ).filter { it != "sao paulo" }
+        "jundiai", "sorocaba", "sao jose dos campos", "taubate"
+    ).toSet()
 
     // Bairros e vias exclusivas do ABC / RMSP que a 99/Uber costuma mostrar sem o nome da cidade
     private val EXCLUSIVE_OUTSIDE_SP_MARKERS = listOf(
         "pereira barreto", "baeta neves", "rudge ramos", "jardim do mar", "campestre",
-        "ferrazopolis", "demarchi", "alvarenga", "montanhao", "riacho grande",
+        "ferrazopolis", "demarchi", "alvarenga", "montanhao", "riacho grande", "parque sao bernardo",
         "piraporinha", "serraria", "canhema", "jordanopolis", "jardim silvina",
         "santa paula", "ceramica", "barcelona", "utinga", "vila bastos", "vila gilda",
         "vila assuncao", "parque das nacoes", "jd santo andre", "jardim santo andre",
@@ -94,32 +95,32 @@ object RodizioEvaluator {
         "vila maria", "vila guilherme", "jabaquara", "cursino", "sacoma", "saude"
     )
 
-    // Vias oficiais do limite (Minianel Viário) e bairros inequívocos do Centro Expandido de São Paulo
-    private val SP_CENTRO_EXPANDIDO_UNAMBIGUOUS = listOf(
-        "marginal tiete", "marginal pinheiros",
-        "avenida dos bandeirantes", "av dos bandeirantes",
-        "afonso d escragnolle taunay", "afonso taunay",
-        "maria maluf", "complexo viario maria maluf",
-        "presidente tancredo neves", "av presidente tancredo neves", "tancredo neves",
-        "juntas provisorias", "rua das juntas provisorias",
-        "viaduto grande sao paulo",
-        "anhaia mello", "luis inacio de anhaia mello", "luiz inacio de anhaia mello",
-        "salim farah maluf", "av salim farah maluf",
-        "cipriano siqueira", "aliomar baleeiro", "malvina ferrara samarone",
-        "avenida paulista", "av paulista", "23 de maio", "vinte e tres de maio",
-        "rubem berta", "roberto marinho", "jornalista roberto marinho",
-        "avenida do estado", "av do estado", "radial leste",
-        "praca da se", "estacao se", "metro se", "largo da se",
+    private enum class Zone { INSIDE, OUTSIDE, UNKNOWN }
+
+    private val ADDRESS_SEPARATOR = Regex("""[,;|/\n]+|\s*[-–—]\s+""")
+    private val TRAILING_NUMBER = Regex("""\s+\d+[a-z]?$""")
+    private val TRAILING_STATE = Regex("""\s+sp$""")
+
+    // Referências específicas que precisam coincidir com o componente inteiro do endereço.
+    private val RECOGNIZABLE_ROADS_AND_PLACES = setOf(
+        "marginal tiete", "marginal pinheiros", "avenida dos bandeirantes", "av dos bandeirantes",
+        "afonso d escragnolle taunay", "afonso taunay", "complexo viario maria maluf",
+        "avenida presidente tancredo neves", "av presidente tancredo neves",
+        "rua das juntas provisorias", "viaduto grande sao paulo",
+        "avenida professor luis inacio de anhaia mello", "av prof luis inacio de anhaia mello",
+        "avenida salim farah maluf", "av salim farah maluf",
+        "avenida 23 de maio", "av 23 de maio", "avenida vinte e tres de maio",
+        "praca da se", "estacao se", "metro se", "largo da se", "parque ibirapuera"
+    )
+    private val PAULISTA_ROADS = setOf("avenida paulista", "av paulista")
+    private val PAULISTA_DISTRICTS = setOf("bela vista", "cerqueira cesar", "consolacao", "paraiso", "jardim paulista")
+
+    private val SP_CENTER_DISTRICTS = setOf(
         "bela vista", "consolacao", "republica", "aclimacao", "cambuci", "bom retiro",
         "itaim bibi", "vila olimpia", "cerqueira cesar", "vila madalena", "perdizes",
         "barra funda", "higienopolis", "brooklin", "campo belo", "vila leopoldina",
         "pacaembu", "jardim europa", "jardim america", "jardim paulista",
         "jardim paulistano", "chacara santo antonio", "vila nova conceicao",
-        "parque ibirapuera", "ibirapuera"
-    )
-
-    // Nomes que existem em várias cidades (ex.: Centro/Paraíso em Santo André) — exigem menção a São Paulo/SP
-    private val SP_AMBIGUOUS_CENTER_NAMES = listOf(
         "centro", "paraiso", "ipiranga", "mooca", "lapa", "liberdade", "bras", "pari",
         "santa cecilia", "vila mariana", "santo amaro", "butanta", "sumare",
         "moema", "paulista", "bandeirantes", "santos dumont", "tiradentes",
@@ -303,23 +304,24 @@ object RodizioEvaluator {
             )
         }
 
-        val normOrigin = normalizeText(originAddress.orEmpty())
-        val normDest = normalizeText(destinationAddress.orEmpty())
-
-        val originOutsideMarker = hasExternalCityOrAbcMarker(normOrigin)
-        val destOutsideMarker = hasExternalCityOrAbcMarker(normDest)
-
-        val destInZone = isLocationInSpRodizioZone(normDest, companionHasOutsideMarker = originOutsideMarker)
-        val originInZone = isLocationInSpRodizioZone(normOrigin, companionHasOutsideMarker = destOutsideMarker)
+        val originZone = classifyLocation(originAddress)
+        val destinationZone = classifyLocation(destinationAddress)
+        val originInZone = originZone == Zone.INSIDE
+        val destInZone = destinationZone == Zone.INSIDE
 
         if (!destInZone && !originInZone) {
+            val hasUnconfirmedAddress = (originZone == Zone.UNKNOWN && !originAddress.isNullOrBlank()) ||
+                (destinationZone == Zone.UNKNOWN && !destinationAddress.isNullOrBlank()) ||
+                (originAddress.isNullOrBlank() && destinationAddress.isNullOrBlank())
             return RodizioAssessment(
                 isRodizio = false,
                 finalDigit = plateDigit,
                 restrictedDayName = dayName,
-                regraAplicada = RodizioRuleApplied.LIBERADO_FORA_DA_AREA,
-                message = "Você está fora do Centro Expandido — rodízio não se aplica.",
-                proximoHorarioLiberado = "Livre agora"
+                regraAplicada = if (hasUnconfirmedAddress) RodizioRuleApplied.LOCALIZACAO_INDETERMINADA
+                    else RodizioRuleApplied.LIBERADO_FORA_DA_AREA,
+                message = if (hasUnconfirmedAddress) "Localização insuficiente para confirmar o rodízio."
+                    else "Endereço fora do Centro Expandido — rodízio não se aplica.",
+                proximoHorarioLiberado = if (hasUnconfirmedAddress) "Não confirmado" else "Livre agora"
             )
         }
 
@@ -367,65 +369,28 @@ object RodizioEvaluator {
         )
     }
 
-    private fun hasExternalCityOrAbcMarker(normalizedAddress: String): Boolean {
-        if (normalizedAddress.isBlank()) return false
-        if (Regex("""\bsao paulo\b""").containsMatchIn(normalizedAddress)) return false
-        for (city in NON_SP_CITIES) {
-            if (Regex("""\b${Regex.escape(city)}\b""").containsMatchIn(normalizedAddress)) return true
-        }
-        for (marker in EXCLUSIVE_OUTSIDE_SP_MARKERS) {
-            if (Regex("""\b${Regex.escape(marker)}\b""").containsMatchIn(normalizedAddress)) return true
-        }
-        return false
-    }
+    private fun classifyLocation(address: String?): Zone {
+        val components = address.orEmpty().split(ADDRESS_SEPARATOR)
+            .map { normalizeText(it).replace(TRAILING_STATE, "") }
+            .filter { it.isNotEmpty() }
+        if (components.isEmpty()) return Zone.UNKNOWN
 
-    private fun isLocationInSpRodizioZone(
-        normalizedAddress: String,
-        companionHasOutsideMarker: Boolean = false
-    ): Boolean {
-        if (normalizedAddress.length < 3) return false
+        // "Santo André, São Paulo" identifica o município e o estado.
+        if (components.any { it in NON_SP_CITIES }) return Zone.OUTSIDE
+        val inCapital = "sao paulo" in components
+        val names = components.map { it.replace(TRAILING_NUMBER, "") }.toSet()
+        val outsideReference = names.any { it in EXCLUSIVE_OUTSIDE_SP_MARKERS } ||
+            ("rua alto da bela vista" in names && "jardim nascimento" in names) ||
+            "avenida pereira barreto" in names || "av pereira barreto" in names
+        if (!inCapital && outsideReference) return Zone.OUTSIDE
+        if (inCapital && names.any { it in OUTSIDE_CENTRO_EXPANDIDO_SP_MARKERS }) return Zone.OUTSIDE
 
-        val explicitlySaoPaulo = Regex("""\bsao paulo\b""").containsMatchIn(normalizedAddress) ||
-            Regex("""\bsp\b""").containsMatchIn(normalizedAddress)
+        // "Rua Alto da Bela Vista" é um logradouro e não coincide com o bairro "Bela Vista".
+        if (names.any { it in RECOGNIZABLE_ROADS_AND_PLACES } ||
+            (names.any { it in PAULISTA_ROADS } && (inCapital || names.any { it in PAULISTA_DISTRICTS })) ||
+            (inCapital && names.any { it in SP_CENTER_DISTRICTS })) return Zone.INSIDE
 
-        // 1. Se cita município diferente de São Paulo (Santo André, São Bernardo, etc.) sem ser São Paulo capital: nunca é rodízio.
-        if (!Regex("""\bsao paulo\b""").containsMatchIn(normalizedAddress)) {
-            for (city in NON_SP_CITIES) {
-                if (Regex("""\b${Regex.escape(city)}\b""").containsMatchIn(normalizedAddress)) {
-                    return false
-                }
-            }
-            for (marker in EXCLUSIVE_OUTSIDE_SP_MARKERS) {
-                if (Regex("""\b${Regex.escape(marker)}\b""").containsMatchIn(normalizedAddress)) {
-                    return false
-                }
-            }
-        }
-
-        // 2. Se for um bairro claramente FORA do Centro Expandido na capital (ex: Itaquera, Santana, Jabaquara, etc.)
-        val hasUnambiguousMinianel = SP_CENTRO_EXPANDIDO_UNAMBIGUOUS.any { kw ->
-            val normKw = normalizeText(kw)
-            Regex("""\b${Regex.escape(normKw)}\b""").containsMatchIn(normalizedAddress)
-        }
-        if (hasUnambiguousMinianel) return true
-
-        for (outsideSp in OUTSIDE_CENTRO_EXPANDIDO_SP_MARKERS) {
-            if (Regex("""\b${Regex.escape(outsideSp)}\b""").containsMatchIn(normalizedAddress)) {
-                return false
-            }
-        }
-
-        // 3. Nomes ambíguos (ex: "Centro", "Paraíso", "Ipiranga", "Paulista") só disparam se o endereço mencionar São Paulo/SP
-        // E o endereço parceiro da mesma corrida não indicar que a corrida é local no ABC/RMSP.
-        if (explicitlySaoPaulo && !companionHasOutsideMarker) {
-            for (amb in SP_AMBIGUOUS_CENTER_NAMES) {
-                if (Regex("""\b${Regex.escape(amb)}\b""").containsMatchIn(normalizedAddress)) {
-                    return true
-                }
-            }
-        }
-
-        return false
+        return Zone.UNKNOWN
     }
 
     private fun nowInSaoPaulo(): Calendar = Calendar.getInstance(SP_TIMEZONE)
