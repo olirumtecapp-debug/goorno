@@ -206,17 +206,6 @@ class GoOrNoAccessibilityService : AccessibilityService() {
         return super.onUnbind(intent)
     }
 
-    override fun onDestroy() {
-        pollingJob?.cancel()
-        activeBurstJob?.cancel()
-        isScanInProgress.set(false)
-        isTakingAutoScreenshot = false
-        RuntimeDiagnosticsBus.setAccessibilityConnected(false)
-        GoOrNoForegroundKeepAliveService.stop(this)
-        serviceScope.cancel()
-        super.onDestroy()
-    }
-
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val app = applicationContext as? GoOrNoApplication
         if (app?.overlayPanel?.isCopilotMonitoringEnabled() == false) {
@@ -1356,7 +1345,11 @@ class GoOrNoAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         pollingJob?.cancel()
+        activeBurstJob?.cancel()
+        isScanInProgress.set(false)
+        isTakingAutoScreenshot = false
         RuntimeDiagnosticsBus.setAccessibilityConnected(false)
+        GoOrNoForegroundKeepAliveService.stop(this)
         (applicationContext as? GoOrNoApplication)?.overlayPanel?.hidePanel()
         serviceScope.cancel()
         super.onDestroy()
