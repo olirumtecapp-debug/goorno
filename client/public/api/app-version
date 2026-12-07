@@ -1,16 +1,16 @@
 {
-  "versionName": "3.3.119",
-  "versionCode": 140,
-  "releaseDate": "2026-12-02",
+  "versionName": "3.3.120",
+  "versionCode": 141,
+  "releaseDate": "2026-12-07",
   "apkUrl": "https://raw.githubusercontent.com/olirumtecapp-debug/goorno/main/GoOrNo.apk",
   "directDownload": "/GoOrNo.apk",
   "fileSizeBytes": 57400000,
   "fileSizeFormatted": "54.8 MB",
   "changelog": [
-    "🚗 Rodízio Exclusivo de São Paulo Capital: corrigido alerta indevido em Santo André e demais cidades do ABC/RMSP.",
-    "🔁 Chamados Repetidos Inteligentes: ofertas repetidas não somam mais no total diário.",
-    "📊 Histórico com Métricas Reais: badge discreto 'Chamado repetido (não computado)'.",
-    "💬 Suporte 100% Interno: Fale Conosco e Caixa Postal exclusivos para motoristas cadastrados."
+    "🚗 Rodízio SP Preciso (v3.3.120): bloqueio de falsos positivos no ABC/RMSP mesmo quando o card não exibe o nome da cidade (ex: Av. Pereira Barreto / Paraíso / Baeta Neves).",
+    "📅 Feriados e Fuso SP: reconhecimento automático de feriados nacionais/SP e fuso America/Sao_Paulo.",
+    "🛡️ Isenção de Rodízio: opção 'Tenho isenção cadastrada' nas configurações do veículo.",
+    "⏱️ Alerta com Multa e Contagem: exibe valor de referência (R$ 130,16 / 4 pts CNH) e tempo restante para liberar."
   ],
   "mandatory": true
 }

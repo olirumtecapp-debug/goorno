@@ -229,6 +229,7 @@ data class DriverFinancialConfig(
     val customFavoriteZones: String = "",
     val vehiclePlate: String = "",
     val rodizioAlertEnabled: Boolean = true,
+    val rodizioExempt: Boolean = false,
     val copilotMonitoringEnabled: Boolean = true,
     val saveHistoryEnabled: Boolean = true,
     val cloudBackupConsent: Boolean = false,

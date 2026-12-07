@@ -1598,6 +1598,47 @@ class GoOrNoEngineAndParserTest {
             calendar = calFridayMorning
         )
         assertFalse(resultSantoAndre.isRodizio)
+
+        // Caso real do print 99Pop (sem nome da cidade na string: Baeta Neves -> Av. Pereira Barreto, Paraíso)
+        val resultRealAbcSemCidade = com.creativeam.goorno.engine.RodizioEvaluator.evaluate(
+            originAddress = "Rua Giacinto Tognato, 1767, Baeta Neves",
+            destinationAddress = "Avenida Pereira Barreto, 2380, Paraíso",
+            config = configFridayPlate,
+            calendar = calFridayMorning
+        )
+        assertFalse(resultRealAbcSemCidade.isRodizio)
+
+        // Horários limite: 06:59 (livre), 07:00 (bloqueado), 09:59 (bloqueado), 10:00 (livre), 16:59 (livre), 17:00 (bloqueado), 19:59 (bloqueado), 20:00 (livre)
+        val spZone = java.util.TimeZone.getTimeZone("America/Sao_Paulo")
+        fun spCal(dayOfWeek: Int, hour: Int, minute: Int) = java.util.Calendar.getInstance(spZone).apply {
+            set(2026, java.util.Calendar.DECEMBER, 4, hour, minute, 0) // 04/12/2026 é sexta-feira
+            set(java.util.Calendar.DAY_OF_WEEK, dayOfWeek)
+        }
+        val destSp = "Avenida Paulista, 1000, Bela Vista, São Paulo"
+        val origSbc = "Av. Kennedy, 500, São Bernardo do Campo"
+        assertFalse(com.creativeam.goorno.engine.RodizioEvaluator.evaluate(origSbc, destSp, configFridayPlate, spCal(java.util.Calendar.FRIDAY, 6, 59)).isRodizio)
+        assertTrue(com.creativeam.goorno.engine.RodizioEvaluator.evaluate(origSbc, destSp, configFridayPlate, spCal(java.util.Calendar.FRIDAY, 7, 0)).isRodizio)
+        assertTrue(com.creativeam.goorno.engine.RodizioEvaluator.evaluate(origSbc, destSp, configFridayPlate, spCal(java.util.Calendar.FRIDAY, 9, 59)).isRodizio)
+        assertFalse(com.creativeam.goorno.engine.RodizioEvaluator.evaluate(origSbc, destSp, configFridayPlate, spCal(java.util.Calendar.FRIDAY, 10, 0)).isRodizio)
+        assertFalse(com.creativeam.goorno.engine.RodizioEvaluator.evaluate(origSbc, destSp, configFridayPlate, spCal(java.util.Calendar.FRIDAY, 16, 59)).isRodizio)
+        assertTrue(com.creativeam.goorno.engine.RodizioEvaluator.evaluate(origSbc, destSp, configFridayPlate, spCal(java.util.Calendar.FRIDAY, 17, 0)).isRodizio)
+        assertTrue(com.creativeam.goorno.engine.RodizioEvaluator.evaluate(origSbc, destSp, configFridayPlate, spCal(java.util.Calendar.FRIDAY, 19, 59)).isRodizio)
+        assertFalse(com.creativeam.goorno.engine.RodizioEvaluator.evaluate(origSbc, destSp, configFridayPlate, spCal(java.util.Calendar.FRIDAY, 20, 0)).isRodizio)
+
+        // Feriado na segunda-feira (07/09/2026) libera placa final 1
+        val calMondayHoliday = java.util.Calendar.getInstance(spZone).apply {
+            set(2026, java.util.Calendar.SEPTEMBER, 7, 8, 30, 0)
+        }
+        val configMon = DriverFinancialConfig(vehiclePlate = "ABC-1231", rodizioAlertEnabled = true)
+        assertFalse(com.creativeam.goorno.engine.RodizioEvaluator.evaluate(origSbc, destSp, configMon, calMondayHoliday).isRodizio)
+
+        // Isenção cadastrada libera sempre
+        val configExempt = configFridayPlate.copy(rodizioExempt = true)
+        assertFalse(com.creativeam.goorno.engine.RodizioEvaluator.evaluate(origSbc, destSp, configExempt, calFridayMorning).isRodizio)
+
+        // Sábado e Domingo liberados + Mercosul BRA1E23 = final 3 (Terça)
+        assertEquals(3, com.creativeam.goorno.engine.RodizioEvaluator.extractFinalPlateDigit("BRA1E23"))
+        assertFalse(com.creativeam.goorno.engine.RodizioEvaluator.isValidPlate("1234"))
     }
 
     // 47. TESTE DA EXTRAÇÃO SEPARADA DE RUA E BAIRRO:

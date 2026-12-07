@@ -1839,6 +1839,7 @@ fun GoOrNoComposeApp(
                         var vehicleModel by remember(config.vehicleModel) { mutableStateOf(config.vehicleModel) }
                         var vehiclePlate by remember(config.vehiclePlate) { mutableStateOf(config.vehiclePlate) }
                         var rodizioAlertEnabled by remember(config.rodizioAlertEnabled) { mutableStateOf(config.rodizioAlertEnabled) }
+                        var rodizioExempt by remember(config.rodizioExempt) { mutableStateOf(config.rodizioExempt) }
                         var selectedStyle by remember(config.overlayDisplayStyle) {
                             mutableStateOf(OverlayDisplayStyle.fromName(config.overlayDisplayStyle))
                         }
@@ -2838,6 +2839,26 @@ fun GoOrNoComposeApp(
                                     }
                                 }
 
+                                Surface(
+                                    color = SoftSurfaceVariant,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Tenho isenção cadastrada", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = PetrolHeader)
+                                            Text(if (rodizioExempt) "Isento — leve o comprovante (PCD, elétrico/híbrido, táxi ou autorizado)." else "Ative se o veículo possuir isenção oficial do rodízio de SP.", fontSize = 10.5.sp, color = MutedText)
+                                        }
+                                        Switch(
+                                            checked = rodizioExempt,
+                                            onCheckedChange = { rodizioExempt = it; savedFlag = false }
+                                        )
+                                    }
+                                }
+
                                 Button(
                                     onClick = {
                                         val updated = config.copy(
@@ -2845,6 +2866,7 @@ fun GoOrNoComposeApp(
                                             vehicleModel = vehicleModel.ifBlank { "Veículo" },
                                             vehiclePlate = vehiclePlate.trim().uppercase(),
                                             rodizioAlertEnabled = rodizioAlertEnabled,
+                                            rodizioExempt = rodizioExempt,
                                             overlayDisplayStyle = selectedStyle.name,
                                             overlayTheme = overlayTheme,
                                             overlayBubblePosition = bubblePosition,
