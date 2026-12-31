@@ -1609,8 +1609,12 @@ class GoOrNoEngineAndParserTest {
 
         // Horários limite: 06:59 (livre), 07:00 (bloqueado), 09:59 (bloqueado), 10:00 (livre), 16:59 (livre), 17:00 (bloqueado), 19:59 (bloqueado), 20:00 (livre)
         fun spCal(dayOfWeek: Int, hour: Int, minute: Int) = java.util.Calendar.getInstance(spZone).apply {
+            clear()
             set(2026, java.util.Calendar.DECEMBER, 4, hour, minute, 0) // 04/12/2026 é sexta-feira
-            set(java.util.Calendar.DAY_OF_WEEK, dayOfWeek)
+            timeInMillis
+            if (dayOfWeek != java.util.Calendar.FRIDAY) {
+                set(java.util.Calendar.DAY_OF_WEEK, dayOfWeek)
+            }
         }
         val destSp = "Avenida Paulista, 1000, Bela Vista, São Paulo"
         val origSbc = "Av. Kennedy, 500, São Bernardo do Campo"
