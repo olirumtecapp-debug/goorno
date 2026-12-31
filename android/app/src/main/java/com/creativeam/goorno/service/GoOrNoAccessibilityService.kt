@@ -102,8 +102,10 @@ class GoOrNoAccessibilityService : AccessibilityService() {
         }
 
         RuntimeDiagnosticsBus.setAccessibilityConnected(true)
-        // KeepAlive desnecessario no servico de acessibilidade nativo
         val app = applicationContext as? GoOrNoApplication
+        if (app?.overlayPanel?.isCopilotMonitoringEnabled() != false) {
+            GoOrNoForegroundKeepAliveService.start(this)
+        }
 
         app?.overlayPanel?.onOfferCardClosed = {
             lastCardClosedTimeMillis = System.currentTimeMillis()
@@ -158,34 +160,55 @@ class GoOrNoAccessibilityService : AccessibilityService() {
     private fun startActivePollingLoop() {
         pollingJob?.cancel()
         pollingJob = serviceScope.launch {
+            val powerManager = getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager
             while (isActive) {
+                val isScreenOn = try { powerManager?.isInteractive != false } catch (_: Throwable) { true }
+                if (!isScreenOn) {
+                    delay(1500L)
+                    continue
+                }
                 try {
                     val app = applicationContext as? GoOrNoApplication
                     val currentRootPkg = try { rootInActiveWindow?.packageName?.toString() } catch (_: Throwable) { null }
-                    if (currentRootPkg != null && SourceApp.isAllowedDriverPackage(currentRootPkg)) {
-                        lastKnownForegroundPkg = currentRootPkg
+                    if (currentRootPkg != null) {
+                        if (SourceApp.isAllowedDriverPackage(currentRootPkg)) {
+                            lastKnownForegroundPkg = currentRootPkg
+                        } else if (!isHeavyMediaOrSocialApp(currentRootPkg) &&
+                            currentRootPkg != packageName &&
+                            currentRootPkg != "com.android.systemui"
+                        ) {
+                            lastKnownForegroundPkg = currentRootPkg
+                        } else {
+                            lastKnownForegroundPkg = currentRootPkg
+                        }
                     }
 
                     val isDriverAppActive = SourceApp.isAllowedDriverPackage(lastKnownForegroundPkg)
-                    val loopDelay = if (isDriverAppActive) 150L else 350L
-                    val minScanInterval = if (isDriverAppActive) 140L else 320L
-
-                    if (app?.overlayPanel?.isCopilotMonitoringEnabled() == true) {
+                    if (isDriverAppActive && app?.overlayPanel?.isCopilotMonitoringEnabled() == true) {
                         val now = System.currentTimeMillis()
                         if (app.overlayPanel.isCardCurrentlyVisible()) {
-                            checkIfOfferDismissedAndCloseCard(activeRootPkg = null, eventPkg = null)
+                            checkIfOfferDismissedAndCloseCard(activeRootPkg = currentRootPkg, eventPkg = null)
                         }
-                        if (now - lastScanTimeMillis >= minScanInterval) {
-                            scanCurrentScreen(eventPkg = null, forceThrottleBypass = false)
+                        if (now - lastScanTimeMillis >= 140L) {
+                            scanCurrentScreen(eventPkg = lastKnownForegroundPkg, forceThrottleBypass = false)
                         }
                     }
                 } catch (_: Throwable) {
                 }
                 val isDriverAppActive = SourceApp.isAllowedDriverPackage(lastKnownForegroundPkg)
-                val loopDelay = if (isDriverAppActive) 150L else 400L
-                delay(loopDelay)
+                delay(if (isDriverAppActive) 150L else 900L)
             }
         }
+    }
+
+    override fun onUnbind(intent: android.content.Intent?): Boolean {
+        pollingJob?.cancel()
+        activeBurstJob?.cancel()
+        isScanInProgress.set(false)
+        isTakingAutoScreenshot = false
+        RuntimeDiagnosticsBus.setAccessibilityConnected(false)
+        GoOrNoForegroundKeepAliveService.stop(this)
+        return super.onUnbind(intent)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -209,7 +232,23 @@ class GoOrNoAccessibilityService : AccessibilityService() {
         }
 
         // TRAVA RIGOROSA DE PACOTE:
+        // Se o evento veio explicitamente de um app que NÃO é de motorista (Instagram, YouTube, banco, WhatsApp),
+        // evita chamar rootInActiveWindow para não travar a fila Binder em janelas FLAG_SECURE ou feeds pesados.
         val isEventDriverPkg = SourceApp.isAllowedDriverPackage(evtPkg)
+        if (!isEventDriverPkg && evtPkg.isNotBlank()) {
+            if (currentLifecycleState != OfferLifecycleState.OUTSIDE_ALLOWED_APP) {
+                currentLifecycleState = OfferLifecycleState.OUTSIDE_ALLOWED_APP
+                isTakingAutoScreenshot = false
+                shownOfferTimestamps.clear()
+                lastScreenContextMode = ""
+                consecutiveScansWithoutOffers = 0
+                app?.overlayPanel?.clearRecentlyDismissed()
+                app?.overlayPanel?.hideOfferCardOnly()
+            }
+            lastKnownForegroundPkg = evtPkg
+            return
+        }
+
         val activeRootPkg = if (isEventDriverPkg) evtPkg else try { rootInActiveWindow?.packageName?.toString() } catch (_: Exception) { null }
         val isActiveDriverPkg = isEventDriverPkg || SourceApp.isAllowedDriverPackage(activeRootPkg)
 
@@ -273,7 +312,8 @@ class GoOrNoAccessibilityService : AccessibilityService() {
 
         scanCurrentScreen(eventPkg = effectivePkg, forceThrottleBypass = isLikelyOfferEvent)
         if (isWindowStateChange && isActiveDriverPkg) {
-            serviceScope.launch {
+            activeBurstJob?.cancel()
+            activeBurstJob = serviceScope.launch {
                 delay(35)
                 scanCurrentScreen(eventPkg = effectivePkg, forceThrottleBypass = true)
                 delay(65)
@@ -1311,7 +1351,11 @@ class GoOrNoAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         pollingJob?.cancel()
+        activeBurstJob?.cancel()
+        isScanInProgress.set(false)
+        isTakingAutoScreenshot = false
         RuntimeDiagnosticsBus.setAccessibilityConnected(false)
+        GoOrNoForegroundKeepAliveService.stop(this)
         (applicationContext as? GoOrNoApplication)?.overlayPanel?.hidePanel()
         serviceScope.cancel()
         super.onDestroy()

@@ -1,14 +1,15 @@
 {
-  "versionName": "3.3.123",
-  "versionCode": 144,
-  "releaseDate": "2026-12-07",
-  "apkUrl": "https://raw.githubusercontent.com/olirumtecapp-debug/goorno/main/GoOrNo-v3.3.123.apk",
-  "directDownload": "/GoOrNo-v3.3.123.apk",
+  "versionName": "3.3.124",
+  "versionCode": 145,
+  "releaseDate": "2026-12-31",
+  "apkUrl": "https://raw.githubusercontent.com/olirumtecapp-debug/goorno/main/GoOrNo-v3.3.124.apk",
+  "directDownload": "/GoOrNo-v3.3.124.apk",
   "fileSizeBytes": 57437785,
   "fileSizeFormatted": "54.8 MB",
   "changelog": [
-    "Restauração do comportamento de leitura de tela da 3.3.120.",
-    "Mantém a correção de rodízio da 3.3.122, que distingue nome de rua e bairro nas ofertas com endereço incompleto."
+    "Blindagem de Persistência (v3.3.124): reativado KeepAlive em primeiro plano sem penalidade de WakeLock constante.",
+    "Proteção Anti-Travamento: corte imediato de eventos de apps terceiros (Instagram, YouTube, Bancos) sem chamar rootInActiveWindow.",
+    "Polling inteligente: reduz leitura com tela apagada/fora da 99 e Uber e retoma instantaneamente ao voltar para as corridas."
   ],
   "mandatory": true
 }

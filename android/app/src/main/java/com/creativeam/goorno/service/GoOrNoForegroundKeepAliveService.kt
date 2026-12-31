@@ -29,13 +29,11 @@ class GoOrNoForegroundKeepAliveService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        acquireWakeLockSafely()
         promoteToForegroundSafely()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         isRunning = true
-        acquireWakeLockSafely()
         promoteToForegroundSafely()
         return START_STICKY
     }
@@ -95,10 +93,14 @@ class GoOrNoForegroundKeepAliveService : Service() {
     companion object {
         @Volatile
         private var isRunning = false
+        @Volatile
+        private var lastStartAttemptMillis = 0L
 
         @Synchronized
         fun start(context: Context) {
-            if (isRunning) return
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (isRunning && (now - lastStartAttemptMillis) < 30_000L) return
+            lastStartAttemptMillis = now
             try {
                 val intent = Intent(context, GoOrNoForegroundKeepAliveService::class.java)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -108,7 +110,7 @@ class GoOrNoForegroundKeepAliveService : Service() {
                 }
                 isRunning = true
             } catch (_: Throwable) {
-                // Silenciosamente absorvido se o Android 12+ proibir inicio a partir de background
+                isRunning = false
             }
         }
 
