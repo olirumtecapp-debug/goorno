@@ -1,9 +1,9 @@
 {
-  "versionName": "3.3.124",
-  "versionCode": 145,
-  "releaseDate": "2026-12-31",
-  "apkUrl": "https://raw.githubusercontent.com/olirumtecapp-debug/goorno/main/GoOrNo-v3.3.124.apk",
-  "directDownload": "/GoOrNo-v3.3.124.apk",
+  "versionName": "3.3.125",
+  "versionCode": 146,
+  "releaseDate": "2027-01-02",
+  "apkUrl": "https://github.com/olirumtecapp-debug/goorno/releases/download/v3.3.125/GoOrNo-v3.3.125.apk",
+  "directDownload": "/GoOrNo-v3.3.125.apk",
   "fileSizeBytes": 57437785,
   "fileSizeFormatted": "54.8 MB",
   "changelog": [

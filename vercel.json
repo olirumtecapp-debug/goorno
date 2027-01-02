@@ -5,22 +5,22 @@
   "redirects": [
     {
       "source": "/GoOrNo.apk",
-      "destination": "https://github.com/olirumtecapp-debug/goorno/raw/main/GoOrNo.apk",
+      "destination": "https://github.com/olirumtecapp-debug/goorno/releases/download/v3.3.125/GoOrNo-v3.3.125.apk",
       "permanent": false
     },
     {
       "source": "/download/apk",
-      "destination": "https://github.com/olirumtecapp-debug/goorno/raw/main/GoOrNo.apk",
+      "destination": "https://github.com/olirumtecapp-debug/goorno/releases/download/v3.3.125/GoOrNo-v3.3.125.apk",
       "permanent": false
     },
     {
       "source": "/download/GoOrNo.apk",
-      "destination": "https://github.com/olirumtecapp-debug/goorno/raw/main/GoOrNo.apk",
+      "destination": "https://github.com/olirumtecapp-debug/goorno/releases/download/v3.3.125/GoOrNo-v3.3.125.apk",
       "permanent": false
     },
     {
-      "source": "/(.*)\\.apk",
-      "destination": "https://github.com/olirumtecapp-debug/goorno/raw/main/$1.apk",
+      "source": "/GoOrNo-v3.3.125.apk",
+      "destination": "https://github.com/olirumtecapp-debug/goorno/releases/download/v3.3.125/GoOrNo-v3.3.125.apk",
       "permanent": false
     }
   ],
